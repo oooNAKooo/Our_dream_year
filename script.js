@@ -1,0 +1,353 @@
+const screens = {
+  welcome: document.getElementById("welcome"),
+  entry: document.getElementById("entry"),
+  secrets: document.getElementById("secrets"),
+  showcase: document.getElementById("showcase")
+};
+
+const STORAGE_KEY = "our-dream-year-wishes-v1";
+const SECRET_STORAGE_KEY = "our-dream-year-secret-wishes-v1";
+let wishes = [];
+let currentSlide = 0;
+let imageToken = 0;
+const imageCache = new Map();
+
+/*
+  Подбор без AI:
+  1) ищем тематические слова и синонимы в русском тексте;
+  2) переводим найденную тему в английский поисковый запрос;
+  3) ищем фотографии через открытый API Wikimedia Commons;
+  4) если поиск не сработал, используем тематические резервные фото.
+*/
+const themes = [
+  { terms:["море","пляж","океан","побережье","купаться","плавать","серф","сёрф","яхт","остров","морск","отпуск","курорт"], query:"tropical beach ocean coast summer holiday", fallback:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["путешеств","поездк","отправиться","съездить","отпуск","тур","экскурс"], query:"travel adventure scenic destination", fallback:"https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["горы","горн","вершин","поход","трекинг","кемпинг","палатк","скал","природ","лес","озеро"], query:"mountain lake forest hiking landscape", fallback:"https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["собак","щен","пёс","пес","ретривер","кот","кош","котён","котен","питом","животн"], query:"cute dog cat pet animal", fallback:"https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["машин","автомоб","купить авто","водить","права","дорожн","автопутешеств"], query:"beautiful car road trip automobile", fallback:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["концерт","музык","фестивал","групп","песн","танцев","выступлен"], query:"live music concert festival crowd lights", fallback:"https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["новый год","рождеств","ёлк","елк","праздник","подар","зима","снег","санта"], query:"Christmas winter cozy holiday lights", fallback:"https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["ресторан","ужин","готов","рецепт","еда","завтрак","кофе","десерт","паст","пицц","выпеч"], query:"romantic dinner Italian food cooking restaurant", fallback:"https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["дом","квартир","уют","ремонт","переезд","интерьер","обустро","дач","домик"], query:"cozy house home interior cottage", fallback:"https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["париж","итал","рим","лондон","япони","токио","город","европ","страна","загран","прага","барселон","амстердам"], query:"beautiful European city travel architecture", fallback:"https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["закат","рассвет","звезд","звёзд","космос","луна","ноч","небо","мечт","смотреть"], query:"dreamy starry night sky sunset sunrise", fallback:"https://images.unsplash.com/photo-1475274047050-1d0c0975c63e?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["свадьб","любов","романт","вместе","отношен","поцел","свидан","обнять"], query:"romantic couple love wedding sunset", fallback:"https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["спорт","трениров","бег","марафон","фитнес","зал","йог","велосипед","велопрогул"], query:"fitness running cycling yoga sport outdoors", fallback:"https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["книг","читать","библиотек","писать","обуч","учиться","курс","язык","английск"], query:"books reading study learning cozy desk", fallback:"https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["фотограф","фото","снимать","камера","видео","кино","фильм","театр","музей","выставк"], query:"photography camera cinema art museum gallery", fallback:"https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["цвет","сад","растен","букет","роз","тюльпан","парк","пикник"], query:"flowers garden picnic spring meadow", fallback:"https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["плаван","бассейн","дайв","ныр","аквапарк"], query:"swimming pool blue water diving", fallback:"https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=2200&q=85" },
+  { terms:["самолет","самолёт","аэропорт","лететь","полет","полёт","авиа"], query:"airplane window clouds airport travel", fallback:"https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2200&q=85" }
+];
+const generalFallbacks = [
+  "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=85",
+  "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2200&q=85",
+  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2200&q=85"
+];
+
+
+// Секретные желания шифруются локально через Web Crypto (AES-GCM + PBKDF2).
+// Пароль и открытый текст в localStorage не записываются.
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const SECRET_ITERATIONS = 310000;
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary);
+}
+function base64ToBytes(value) {
+  return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+}
+async function deriveSecretKey(password, salt) {
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name:"PBKDF2", salt, iterations:SECRET_ITERATIONS, hash:"SHA-256" },
+    material, { name:"AES-GCM", length:256 }, false, ["encrypt", "decrypt"]
+  );
+}
+function getSecretRecords() {
+  try {
+    const records = JSON.parse(localStorage.getItem(SECRET_STORAGE_KEY) || "[]");
+    return Array.isArray(records) ? records.filter(item => item && item.id && item.salt && item.iv && item.ciphertext) : [];
+  } catch { return []; }
+}
+function saveSecretRecords(records) {
+  localStorage.setItem(SECRET_STORAGE_KEY, JSON.stringify(records));
+}
+function renderSecretList() {
+  const list = document.getElementById("secretList");
+  list.innerHTML = "";
+  const records = getSecretRecords();
+  if (!records.length) {
+    const empty = document.createElement("p");
+    empty.className = "secret-empty";
+    empty.textContent = "Пока здесь нет запечатанных желаний.";
+    list.appendChild(empty);
+    return;
+  }
+  records.forEach(record => {
+    const card = document.createElement("article");
+    card.className = "secret-item";
+    const top = document.createElement("div");
+    top.className = "secret-item-top";
+    const owner = document.createElement("span");
+    owner.textContent = record.owner || "Личное желание";
+    const lock = document.createElement("span");
+    lock.textContent = "Зашифровано · ✦";
+    top.append(owner, lock);
+    const date = document.createElement("p");
+    date.className = "secret-date";
+    date.textContent = record.createdAt ? new Date(record.createdAt).toLocaleDateString("ru-RU") : "";
+    const unlockForm = document.createElement("form");
+    unlockForm.className = "secret-unlock";
+    const password = document.createElement("input");
+    password.type = "password";
+    password.placeholder = "Пароль для открытия";
+    password.autocomplete = "current-password";
+    password.required = true;
+    const open = document.createElement("button");
+    open.type = "submit";
+    open.className = "quiet";
+    open.textContent = "Открыть";
+    const feedback = document.createElement("p");
+    feedback.className = "secret-feedback";
+    const revealed = document.createElement("p");
+    revealed.className = "secret-revealed";
+    revealed.hidden = true;
+    const lockAgain = document.createElement("button");
+    lockAgain.type = "button";
+    lockAgain.className = "quiet";
+    lockAgain.textContent = "Снова запечатать";
+    lockAgain.hidden = true;
+    lockAgain.addEventListener("click", () => {
+      revealed.textContent = "";
+      revealed.hidden = true;
+      lockAgain.hidden = true;
+      unlockForm.hidden = false;
+      feedback.textContent = "Желание снова запечатано на экране.";
+    });
+    unlockForm.append(password, open);
+    unlockForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      open.disabled = true;
+      feedback.textContent = "Проверяем пароль…";
+      try {
+        const key = await deriveSecretKey(password.value, base64ToBytes(record.salt));
+        const plain = await crypto.subtle.decrypt(
+          { name:"AES-GCM", iv:base64ToBytes(record.iv) }, key, base64ToBytes(record.ciphertext)
+        );
+        revealed.textContent = decoder.decode(plain);
+        revealed.hidden = false;
+        lockAgain.hidden = false;
+        unlockForm.hidden = true;
+        password.value = "";
+        feedback.textContent = "";
+      } catch {
+        feedback.textContent = "Не удалось открыть. Проверьте пароль.";
+        password.select();
+      } finally { open.disabled = false; }
+    });
+    card.append(top, date, unlockForm, feedback, revealed, lockAgain);
+    list.appendChild(card);
+  });
+}
+
+function showScreen(name) {
+  if (name !== "secrets") {
+    document.querySelectorAll(".secret-revealed").forEach(node => { node.textContent = ""; node.hidden = true; });
+  }
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+  screens[name].classList.add("active");
+}
+function loadSaved() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    wishes = Array.isArray(parsed) ? parsed.filter(x => typeof x === "string" && x.trim()) : [];
+  } catch { wishes = []; }
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes)); }
+function updateEntryInfo() {
+  document.getElementById("entryCounter").textContent = `Желание ${wishes.length + 1}`;
+  document.getElementById("savedCount").textContent = wishes.length ? `Уже сохранено: ${wishes.length}` : "Пока ни одного желания";
+}
+function finishEntry() {
+  const input = document.getElementById("wishInput");
+  const draft = input.value.trim();
+  if (draft) wishes.push(draft);
+  if (!wishes.length) {
+    input.focus();
+    input.setCustomValidity("Добавьте хотя бы одно желание, чтобы начать презентацию.");
+    input.reportValidity();
+    input.setCustomValidity("");
+    return;
+  }
+  save();
+  currentSlide = 0;
+  showScreen("showcase");
+  renderSlide();
+}
+
+function findTheme(wish) {
+  const text = wish.toLowerCase().replace(/ё/g, "е");
+  return themes.find(theme => theme.terms.some(term => text.includes(term.replace(/ё/g, "е")))) || null;
+}
+async function searchCommons(query) {
+  const endpoint = "https://commons.wikimedia.org/w/api.php";
+  const params = new URLSearchParams({
+    action:"query", generator:"search", gsrsearch:`${query} filetype:bitmap`,
+    gsrnamespace:"6", gsrlimit:"12", prop:"imageinfo",
+    iiprop:"url|extmetadata", iiurlwidth:"2200", format:"json", origin:"*"
+  });
+  const response = await fetch(`${endpoint}?${params.toString()}`);
+  if (!response.ok) throw new Error("Image search unavailable");
+  const data = await response.json();
+  const pages = Object.values(data.query?.pages || {});
+  const usable = pages.map(page => {
+    const info = page.imageinfo?.[0];
+    if (!info?.thumburl) return null;
+    const meta = info.extmetadata || {};
+    const strip = value => value?.value?.replace(/<[^>]*>/g, "").trim() || "";
+    return {
+      url: info.thumburl,
+      credit: [strip(meta.Artist), strip(meta.LicenseShortName)].filter(Boolean).join(" · "),
+      title: page.title?.replace(/^File:/, "") || "Wikimedia Commons"
+    };
+  }).filter(Boolean);
+  if (!usable.length) throw new Error("No matching images");
+  return usable;
+}
+async function getImageForWish(wish, index) {
+  if (imageCache.has(wish)) return imageCache.get(wish);
+  const theme = findTheme(wish);
+  const fallback = theme?.fallback || generalFallbacks[index % generalFallbacks.length];
+  const query = theme?.query || wish.trim().split(/\s+/).slice(0, 7).join(" ");
+  try {
+    const results = await searchCommons(query);
+    // Первый результат часто бывает иллюстрацией или схемой, поэтому выбираем из первых нескольких.
+    const chosen = results[Math.min(1, results.length - 1)];
+    const result = { url: chosen.url, credit: chosen.credit ? `${chosen.title} — ${chosen.credit}` : chosen.title };
+    imageCache.set(wish, result);
+    return result;
+  } catch {
+    const result = { url: fallback, credit: "Фоновое изображение Unsplash" };
+    imageCache.set(wish, result);
+    return result;
+  }
+}
+async function renderSlide() {
+  if (!wishes.length) return;
+  const wish = wishes[currentSlide];
+  const backdrop = document.getElementById("slideBackdrop");
+  const credit = document.getElementById("photoCredit");
+  const token = ++imageToken;
+  backdrop.classList.remove("loaded");
+  document.getElementById("slideWish").textContent = wish;
+  document.getElementById("slideNumber").textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(wishes.length).padStart(2, "0")}`;
+  document.getElementById("slideLabel").textContent = "OUR NEXT CHAPTER";
+  document.getElementById("prevBtn").disabled = currentSlide === 0;
+  document.getElementById("nextBtn").textContent = currentSlide === wishes.length - 1 ? "✦" : "→";
+  document.getElementById("prevBtn").style.opacity = currentSlide === 0 ? ".35" : "1";
+  document.getElementById("dots").innerHTML = "";
+  wishes.forEach((_, i) => {
+    const dot = document.createElement("button");
+    dot.className = "dot" + (i === currentSlide ? " active" : "");
+    dot.setAttribute("aria-label", `Слайд ${i + 1}`);
+    dot.addEventListener("click", () => { currentSlide = i; renderSlide(); });
+    document.getElementById("dots").appendChild(dot);
+  });
+  document.getElementById("endMessage").classList.remove("visible");
+  credit.textContent = "Подбираем изображение…";
+  const result = await getImageForWish(wish, currentSlide);
+  if (token !== imageToken) return;
+  const img = new Image();
+  img.onload = () => {
+    if (token !== imageToken) return;
+    backdrop.style.backgroundImage = `url("${result.url}")`;
+    requestAnimationFrame(() => backdrop.classList.add("loaded"));
+    credit.textContent = result.credit;
+  };
+  img.onerror = () => {
+    if (token !== imageToken) return;
+    backdrop.style.backgroundImage = `linear-gradient(135deg,#30264c,#172d48)`;
+    backdrop.classList.add("loaded");
+    credit.textContent = "Не удалось загрузить фотографию";
+  };
+  img.src = result.url;
+}
+function nextSlide() {
+  if (currentSlide < wishes.length - 1) { currentSlide++; renderSlide(); }
+  else document.getElementById("endMessage").classList.add("visible");
+}
+function previousSlide() {
+  if (currentSlide > 0) { currentSlide--; renderSlide(); }
+}
+
+document.getElementById("startBtn").addEventListener("click", () => {
+  loadSaved(); updateEntryInfo();
+  document.getElementById("wishInput").value = "";
+  showScreen("entry"); document.getElementById("wishInput").focus();
+});
+document.getElementById("wishForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = document.getElementById("wishInput");
+  const value = input.value.trim();
+  if (!value) { input.focus(); return; }
+  wishes.push(value); save(); input.value = ""; updateEntryInfo(); input.focus();
+});
+document.getElementById("finishBtn").addEventListener("click", finishEntry);
+document.getElementById("entryBack").addEventListener("click", () => showScreen("welcome"));
+document.getElementById("prevBtn").addEventListener("click", previousSlide);
+document.getElementById("nextBtn").addEventListener("click", nextSlide);
+document.getElementById("restartBtn").addEventListener("click", () => {
+  document.getElementById("endMessage").classList.remove("visible");
+  updateEntryInfo(); document.getElementById("wishInput").value = ""; showScreen("entry");
+});
+document.getElementById("againBtn").addEventListener("click", () => { currentSlide = 0; renderSlide(); });
+document.addEventListener("keydown", e => {
+  if (!screens.showcase.classList.contains("active") || document.getElementById("endMessage").classList.contains("visible")) return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); nextSlide(); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); previousSlide(); }
+});
+document.getElementById("openSecretsBtn").addEventListener("click", () => {
+  document.getElementById("secretForm").reset();
+  document.getElementById("secretStatus").textContent = "";
+  renderSecretList();
+  showScreen("secrets");
+});
+document.getElementById("secretsBack").addEventListener("click", () => showScreen("welcome"));
+document.getElementById("secretForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const owner = document.getElementById("secretOwner").value;
+  const password = document.getElementById("secretPassword").value;
+  const wish = document.getElementById("secretWish").value.trim();
+  const status = document.getElementById("secretStatus");
+  const button = document.getElementById("saveSecretBtn");
+  if (password.length < 8 || !wish) return;
+  if (!window.crypto?.subtle) {
+    status.textContent = "Шифрование недоступно в этом браузере. Откройте сайт через HTTPS (GitHub Pages подходит).";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Шифруем и сохраняем…";
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveSecretKey(password, salt);
+    const ciphertext = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, encoder.encode(wish));
+    const records = getSecretRecords();
+    records.unshift({
+      id:crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+      owner, createdAt:new Date().toISOString(), salt:bytesToBase64(salt),
+      iv:bytesToBase64(iv), ciphertext:bytesToBase64(new Uint8Array(ciphertext))
+    });
+    saveSecretRecords(records);
+    document.getElementById("secretForm").reset();
+    status.textContent = "Готово. Желание зашифровано — пароль сохраните в надёжном месте.";
+    renderSecretList();
+  } catch (error) {
+    status.textContent = error?.name === "QuotaExceededError" ? "В браузере закончилось место для хранения." : "Не удалось сохранить желание. Попробуйте ещё раз.";
+  } finally { button.disabled = false; }
+});
+loadSaved();
