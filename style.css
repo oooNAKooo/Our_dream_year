@@ -132,4 +132,4 @@ textarea::placeholder { color:#817a95; }
 .jar-result.visible { display:block; animation:screenIn .55s ease both; }
 .jar-result p { color:#d9cbed; font-size:13px; line-height:1.8; margin:0 0 14px; }
 .jar-result h3 { color:#f4eaff; font-family:"Playfair Display",serif; font-size:20px; font-weight:500; line-height:1.55; margin:0; }
-@media(max-width:600px) { .music-player { top:auto; bottom:12px; right:12px; width:calc(100vw - 24px); } #welcome { padding-bottom:170px; } }
+@media(max-width:600px) { .music-player { top:auto; bottom:12px; right:12px; width:calc(100vw - 24px); } }
