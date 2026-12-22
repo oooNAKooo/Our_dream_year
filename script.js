@@ -2,7 +2,11 @@ const screens = {
   welcome: document.getElementById("welcome"),
   entry: document.getElementById("entry"),
   secrets: document.getElementById("secrets"),
-  showcase: document.getElementById("showcase")
+  showcase: document.getElementById("showcase"),
+  memories: document.getElementById("memories"),
+  letter: document.getElementById("letter"),
+  wheel: document.getElementById("wheel"),
+  map: document.getElementById("map")
 };
 
 const STORAGE_KEY = "our-dream-year-wishes-v1";
@@ -438,3 +442,188 @@ jarOverlay.addEventListener("click", event => {
 });
 
 loadSaved();
+
+
+// Дополнительные разделы «Наша маленькая вселенная».
+const MEMORY_KEY = "our-dream-year-memories-v1";
+const LETTER_KEY = "our-dream-year-future-letter-v1";
+const memoryPhoto = document.getElementById("memoryPhoto");
+let selectedMemoryImage = "";
+
+function readLocalArray(key) {
+  try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; }
+  catch { return []; }
+}
+function showHome() { showScreen("welcome"); }
+document.querySelectorAll("[data-home]").forEach(button => button.addEventListener("click", showHome));
+document.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => {
+  const target = button.dataset.open;
+  if (target === "secrets") {
+    document.getElementById("secretForm").reset();
+    document.getElementById("secretStatus").textContent = "";
+    renderSecretList();
+  }
+  if (target === "showcase") {
+    loadSaved();
+    if (!wishes.length) { showScreen("entry"); updateEntryInfo(); return; }
+    currentSlide = 0; renderSlide();
+  }
+  if (target === "memories") renderMemories();
+  if (target === "letter") renderLetterVault();
+  showScreen(target);
+}));
+
+// Intro: мягкое появление главного экрана и звёздный фон.
+const starLayer = document.querySelector(".stars");
+if (starLayer) {
+  for (let i = 0; i < 42; i++) {
+    const star = document.createElement("i");
+    star.className = "twinkle-star";
+    star.style.left = `${(i * 37 + 11) % 100}%`;
+    star.style.top = `${(i * 61 + 7) % 100}%`;
+    star.style.animationDelay = `${(i % 9) * -.43}s`;
+    starLayer.appendChild(star);
+  }
+}
+
+// Фотоальбом. Изображения уменьшаются перед сохранением, чтобы не переполнять localStorage.
+memoryPhoto.addEventListener("change", async () => {
+  const file = memoryPhoto.files?.[0];
+  if (!file) { selectedMemoryImage = ""; document.getElementById("memoryFileName").textContent = "Фотография необязательна"; return; }
+  if (!file.type.startsWith("image/")) return;
+  document.getElementById("memoryFileName").textContent = "Подготавливаем фотографию…";
+  try {
+    selectedMemoryImage = await resizeImage(file, 1000, .78);
+    document.getElementById("memoryFileName").textContent = `Добавлено: ${file.name}`;
+  } catch {
+    selectedMemoryImage = "";
+    document.getElementById("memoryFileName").textContent = "Не удалось обработать фото. Попробуйте другое.";
+  }
+});
+function resizeImage(file, maxSide, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+document.getElementById("memoryForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const memories = readLocalArray(MEMORY_KEY);
+  memories.unshift({
+    id: `${Date.now()}-${Math.random()}`,
+    title: document.getElementById("memoryTitle").value.trim(),
+    date: document.getElementById("memoryDate").value,
+    note: document.getElementById("memoryNote").value.trim(),
+    image: selectedMemoryImage,
+    createdAt: new Date().toISOString()
+  });
+  try {
+    localStorage.setItem(MEMORY_KEY, JSON.stringify(memories));
+    event.target.reset(); selectedMemoryImage = "";
+    document.getElementById("memoryFileName").textContent = "Фотография необязательна";
+    renderMemories();
+  } catch {
+    alert("Не хватило места в браузере. Попробуйте добавить фото меньшего размера или удалить старые записи.");
+  }
+});
+function renderMemories() {
+  const gallery = document.getElementById("memoryGallery");
+  gallery.innerHTML = "";
+  const memories = readLocalArray(MEMORY_KEY);
+  if (!memories.length) {
+    const empty = document.createElement("p"); empty.className = "form-hint";
+    empty.textContent = "Здесь пока пусто. Добавьте ваше первое воспоминание ♡"; gallery.appendChild(empty); return;
+  }
+  memories.forEach(item => {
+    const card = document.createElement("article"); card.className = "memory-card";
+    if (item.image) { const image = document.createElement("img"); image.src = item.image; image.alt = item.title || "Наше воспоминание"; card.appendChild(image); }
+    const content = document.createElement("div"); content.className = "memory-copy";
+    const title = document.createElement("h3"); title.textContent = item.title;
+    const date = document.createElement("time"); date.textContent = item.date ? new Date(`${item.date}T12:00:00`).toLocaleDateString("ru-RU") : "Особенный момент";
+    const note = document.createElement("p"); note.textContent = item.note || "Момент, который хочется сохранить.";
+    const remove = document.createElement("button"); remove.className = "memory-delete"; remove.textContent = "Удалить";
+    remove.addEventListener("click", () => {
+      if (!confirm("Удалить это воспоминание?")) return;
+      localStorage.setItem(MEMORY_KEY, JSON.stringify(readLocalArray(MEMORY_KEY).filter(x => x.id !== item.id)));
+      renderMemories();
+    });
+    content.append(title, date, note, remove); card.appendChild(content); gallery.appendChild(card);
+  });
+}
+
+// Письмо в будущее. До выбранной даты интерфейс не показывает текст письма.
+document.getElementById("letterDate").min = new Date().toISOString().slice(0, 10);
+document.getElementById("letterForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const date = document.getElementById("letterDate").value;
+  if (!date) return;
+  const letters = readLocalArray(LETTER_KEY);
+  letters.unshift({
+    id: `${Date.now()}-${Math.random()}`,
+    title: document.getElementById("letterTitle").value.trim(),
+    date,
+    text: document.getElementById("letterText").value.trim(),
+    createdAt: new Date().toISOString()
+  });
+  localStorage.setItem(LETTER_KEY, JSON.stringify(letters));
+  event.target.reset(); document.getElementById("letterStatus").textContent = "Письмо запечатано. Возвращайтесь в выбранный день ♡";
+  document.getElementById("letterDate").min = new Date().toISOString().slice(0, 10);
+  renderLetterVault();
+});
+function renderLetterVault() {
+  const vault = document.getElementById("letterVault"); vault.innerHTML = "";
+  const letters = readLocalArray(LETTER_KEY);
+  if (!letters.length) { const p = document.createElement("p"); p.className = "form-hint"; p.textContent = "Ваше первое письмо в будущее ещё впереди."; vault.appendChild(p); return; }
+  letters.forEach(letter => {
+    const card = document.createElement("article"); card.className = "letter-card";
+    const title = document.createElement("h3"); title.textContent = letter.title;
+    const date = document.createElement("p"); date.className = "form-hint";
+    const openDate = new Date(`${letter.date}T00:00:00`);
+    const canOpen = new Date().setHours(0,0,0,0) >= openDate.getTime();
+    date.textContent = canOpen ? `Письмо ждёт вас · ${openDate.toLocaleDateString("ru-RU")}` : `Запечатано до ${openDate.toLocaleDateString("ru-RU")}`;
+    const reveal = document.createElement("button"); reveal.className = "quiet"; reveal.textContent = canOpen ? "Открыть письмо" : "Пока запечатано"; reveal.disabled = !canOpen;
+    const body = document.createElement("p"); body.className = "letter-body"; body.hidden = true; body.textContent = letter.text;
+    reveal.addEventListener("click", () => { body.hidden = !body.hidden; reveal.textContent = body.hidden ? "Снова закрыть" : "Снова запечатать"; });
+    card.append(title, date, reveal, body); vault.appendChild(card);
+  });
+}
+
+// Колесо приключений.
+const dateIdeas = [
+  "Устроить домашнее свидание при свечах 🕯️", "Встретить рассвет вместе 🌅", "Приготовить новое блюдо вдвоём 🍝",
+  "Отправиться на прогулку без маршрута 🌙", "Устроить вечер любимых фильмов и пледа 🎬", "Сходить в место, где вы ещё не были 🗺️",
+  "Сделать друг другу маленькие сюрпризы 🎁", "Устроить пикник — даже дома 🧺", "Выбрать песню и потанцевать на кухне 💃",
+  "Оставить телефоны и посвятить вечер только друг другу 🤍", "Сфотографировать десять красивых мелочей за день 📸", "Написать друг другу по три желания ✨"
+];
+let wheelBusy = false;
+document.getElementById("spinWheelBtn").addEventListener("click", () => {
+  if (wheelBusy) return;
+  wheelBusy = true;
+  const disc = document.getElementById("wheelDisc");
+  const button = document.getElementById("spinWheelBtn");
+  button.disabled = true;
+  const turns = 5 + Math.floor(Math.random() * 4);
+  const angle = turns * 360 + Math.floor(Math.random() * 360);
+  disc.style.transform = `rotate(${angle}deg)`;
+  document.getElementById("wheelResult").textContent = "Колесо выбирает ваше приключение…";
+  setTimeout(() => {
+    document.getElementById("wheelResult").textContent = dateIdeas[Math.floor(Math.random() * dateIdeas.length)];
+    button.disabled = false; wheelBusy = false;
+  }, 4200);
+});
+
+// Переход на главную из заставки и сохранение исходной логики списка желаний.
