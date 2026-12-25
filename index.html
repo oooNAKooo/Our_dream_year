@@ -29,12 +29,11 @@
         <button class="feature-tile" data-open="map"><span>☾</span><b>Карта нашей вселенной</b><small>Звёзды вашей истории</small></button>
       </div>
   <aside class="music-player" aria-label="Музыкальный плеер">
-    <div class="music-heading">♫ <span>Музыка для вашего вечера</span></div>
+    <div class="music-heading">♫ <span>Музыка для нашего вечера</span></div>
     <select id="trackSelect" aria-label="Выбрать трек">
-      <option value="music/macan-1.mp3">Macan — трек 1</option>
-      <option value="music/macan-2.mp3">Macan — трек 2</option>
-      <option value="music/macan-3.mp3">Macan — трек 3</option>
-      <option value="music/piano.mp3">Нежное пианино</option>
+      <option value="music/Corabli.mp3">Macan — Корабли</option>
+      <option value="music/365.mp3">Macan — 365</option>
+      <option value="music/pianino.mp3">Нежное пианино</option>
     </select>
     <div class="music-controls">
       <button id="playMusicBtn" type="button" aria-label="Воспроизвести">▶</button>
@@ -43,7 +42,7 @@
       <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.35">
     </div>
     <audio id="backgroundMusic" preload="none"></audio>
-    <p id="musicStatus" role="status">Выберите трек и нажмите ▶</p>
+    <p id="musicStatus" role="status">Выбери трек и нажми ▶</p>
   </aside>
     </section>
 
@@ -52,7 +51,7 @@
         <p class="eyebrow">OUR WISH LIST</p>
         <div class="counter" id="entryCounter">Желание 1</div>
         <h2>О чём мы <em>мечтаем?</em></h2>
-        <p class="subtext">Запишите одно желание. Не ограничивайте себя — пусть здесь будет место всему, чего хочется.</p>
+        <p class="subtext">Напиши одно желание. Не ограничивай себя — пусть здесь будет место всему, чего хочется.</p>
         <form id="wishForm">
           <textarea id="wishInput" maxlength="180" placeholder="Например: встретить рассвет на берегу моря..." required></textarea>
           <div class="form-bottom">
@@ -71,23 +70,23 @@
       <div class="secret-card">
         <p class="eyebrow">JUST BETWEEN YOU AND YOURSELF</p>
         <h2>Секретные <em>желания</em></h2>
-        <p class="subtext">Каждый может оставить здесь личное желание. Оно будет зашифровано и откроется только по вашему паролю.</p>
+        <p class="subtext">Каждый может оставить здесь личное желание. Оно будет зашифровано и откроется только по паролю.</p>
         <form id="secretForm" class="secret-form">
           <label for="secretOwner">Кто оставляет желание?</label>
           <select id="secretOwner" required>
             <option value="Первый партнёр">Первый партнёр</option>
             <option value="Второй партнёр">Второй партнёр</option>
           </select>
-          <label for="secretPassword">Придумайте пароль (минимум 8 символов)</label>
+          <label for="secretPassword">Придумай пароль (минимум 8 символов)</label>
           <input id="secretPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Ваш личный пароль" required>
-          <label for="secretWish">Ваше тайное желание</label>
+          <label for="secretWish">Тайное желание</label>
           <textarea id="secretWish" maxlength="500" placeholder="То, о чём пока знаете только вы…" required></textarea>
           <button type="submit" class="primary" id="saveSecretBtn">Зашифровать желание ✦</button>
           <p class="secret-status" id="secretStatus" role="status"></p>
         </form>
         <div class="secret-divider"></div>
         <h3>Запечатанные желания</h3>
-        <p class="secret-hint">Введите пароль к нужной записи, чтобы открыть её. Пароль не сохраняется.</p>
+        <p class="secret-hint">Введи пароль к нужной записи, чтобы открыть её.</p>
         <div id="secretList" class="secret-list"></div>
         <button class="back-link" id="secretsBack">← На главную</button>
       </div>
@@ -102,7 +101,7 @@
         <h2 id="slideWish"></h2>
         <p class="slide-caption">Однажды это станет одним из наших воспоминаний.</p>
       </div>
-      <div class="photo-credit" id="photoCredit">Подбираем изображение…</div>
+      <div class="photo-credit" id="photoCredit">Подбираю изображение…</div>
       <div class="slide-controls">
         <button class="round-btn" id="prevBtn" aria-label="Предыдущий слайд">←</button>
         <div class="dots" id="dots"></div>
@@ -120,9 +119,9 @@
     <section id="memories" class="screen feature-screen">
       <div class="feature-panel">
         <p class="eyebrow">OUR LITTLE TIME CAPSULE</p><h2>Наши <em>воспоминания</em></h2>
-        <p class="subtext">Ваши общие фотографии защищены общим паролем. На GitHub хранится только зашифрованный архив.</p>
+        <p class="subtext">Наши общие фотографии защищены общим паролем.</p>
         <div id="albumLock" class="album-lock">
-          <p class="form-hint">Введите ваш общий пароль, чтобы открыть фотографии и воспоминания.</p>
+          <p class="form-hint">Введи пароль, чтобы открыть фотографии и воспоминания.</p>
           <form id="albumUnlockForm" class="feature-form">
             <input id="albumPassword" type="password" minlength="8" autocomplete="current-password" placeholder="Общий пароль" required>
             <button class="primary" type="submit">Открыть фотоальбом ♡</button>
@@ -146,7 +145,7 @@
 
     <section id="letter" class="screen feature-screen">
       <div class="feature-panel letter-panel"><p class="eyebrow">A MESSAGE FROM THE PAST</p><div class="letter-seal">✉</div>
-        <h2>Письмо <em>в будущее</em></h2><p class="subtext">Напишите письмо себе — сегодняшним. Выберите день, когда захотите его открыть.</p>
+        <h2>Письмо <em>в будущее</em></h2><p class="subtext">Напиши письмо себе — сегодняшним. Выбери день, когда захочешь его открыть.</p>
         <form id="letterForm" class="feature-form">
           <input id="letterTitle" maxlength="80" placeholder="Например: Нам через год" required>
           <label for="letterDate">Открыть письмо не раньше</label><input id="letterDate" type="date" required>
@@ -158,7 +157,7 @@
 
     <section id="wheel" class="screen feature-screen"><div class="feature-panel wheel-panel">
       <p class="eyebrow">A LITTLE ADVENTURE FOR TWO</p><h2>Колесо <em>приключений</em></h2>
-      <p class="subtext">Не знаете, чем заняться вместе? Доверьте выбор случаю.</p>
+      <p class="subtext">Чем заняться вместе? Доверим выбор случаю.</p>
       <div class="wheel-wrap"><div class="wheel-pointer">▼</div><div class="wheel-disc" id="wheelDisc"><span>♡</span></div></div>
       <h3 id="wheelResult" class="wheel-result">Ваше следующее маленькое приключение ждёт вас…</h3>
       <button class="primary" id="spinWheelBtn">Крутить колесо ✨</button><button class="back-link" data-home>← На главную</button>
@@ -185,7 +184,7 @@
       <p class="eyebrow">A LITTLE WISH FOR YOU</p>
       <div class="jar-emoji" aria-hidden="true">🫙✨</div>
       <h2>Баночка <em>пожеланий</em></h2>
-      <p class="jar-intro">Нажмите на баночку — и получите маленькое предсказание для вашей пары.</p>
+      <p class="jar-intro">Нажми на баночку — и получи маленькое предсказание для нашей пары.</p>
       <button class="primary" id="drawWishBtn">Достать пожелание ✦</button>
       <div class="jar-result" id="jarResult" aria-live="polite">
         <p id="jarGreeting"></p>
